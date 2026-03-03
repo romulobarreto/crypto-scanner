@@ -1,0 +1,35 @@
+[project]
+name = "crypto-scanner"
+version = "0.1.0"
+description = "Scanner de criptomoedas com mais volume de operação e indicador SMC."
+authors = [
+    {name = "Romulo Barreto da Silva",email = "romubah@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "taskipy (>=1.14.1,<2.0.0)",
+    "isort (>=8.0.1,<9.0.0)",
+    "blue (>=0.9.1,<0.10.0)",
+    "pydocstyle (>=6.3.0,<7.0.0)",
+    "pytest (>=9.0.2,<10.0.0)",
+    "pip-audit (>=2.10.0,<3.0.0)",
+    "pybit (>=5.14.0,<6.0.0)",
+    "python-telegram-bot (>=22.6,<23.0)",
+    "python-dotenv (>=1.2.2,<2.0.0)",
+    "pandas (>=3.0.1,<4.0.0)",
+    "numpy (>=2.4.2,<3.0.0)",
+    "dotenv (>=0.9.9,<0.10.0)"
+]
+
+[tool.poetry]
+packages = [{include = "app"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.taskipy.tasks]
+format = "isort . && blue . && pydocstyle ."
+test = "pytest -v"
+run = "python -m app.main"
