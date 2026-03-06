@@ -1,11 +1,11 @@
 """Módulo de comunicação com a API V5 da Bybit.
 
-Garante a obtenção de preços em tempo real via endpoint de Tickers
-e histórico de candles para análise técnica.
+Responsável por buscar os ativos com maior volume financeiro
+nas últimas 24h, incluindo preço, variação e tendência.
 """
 
 import logging
-from typing import Dict, List, Optional
+from typing import List, Dict
 
 import pandas as pd
 from pybit.unified_trading import HTTP
@@ -19,77 +19,48 @@ class BybitService:
     """Serviço para interface com a exchange Bybit."""
 
     def __init__(self) -> None:
-        """Inicializa a sessão HTTP com as credenciais do usuário."""
+        """Inicializa a sessão HTTP com as credenciais da Bybit."""
         self.session = HTTP(
             testnet=False,
             api_key=settings.BYBIT_API_KEY,
             api_secret=settings.BYBIT_API_SECRET,
         )
 
-    def get_realtime_price(self, symbol: str) -> float:
-        """Busca o preço atual (last price) sem o delay do endpoint de klines.
+    def get_top_volume_assets(self, limit: int = 10) -> List[Dict]:
+        """Retorna os ativos com maior volume financeiro nas últimas 24h.
 
         Args:
-            symbol: Par de negociação (ex: BTCUSDT).
+            limit: Quantidade de ativos a retornar.
 
         Returns:
-            Preço atual em float ou 0.0 em caso de erro.
+            Lista de dicts com symbol, price, change_pct, volume e trend.
         """
         try:
-            response = self.session.get_tickers(
-                category='linear',
-                symbol=symbol
-            )
-            price = float(response['result']['list'][0]['lastPrice'])
-            return price
-        except (KeyError, IndexError, Exception) as error:
-            logger.error('Erro ao buscar preço real de %s: %s', symbol, error)
-            return 0.0
+            response = self.session.get_tickers(category='linear')
+            df = pd.DataFrame(response['result']['list'])
 
-    def get_top_volume_symbols(self, limit: int = 10) -> List[str]:
-        """Retorna os símbolos com maior volume financeiro nas últimas 24h."""
-        try:
-            tickers = self.session.get_tickers(category='linear')
-            df = pd.DataFrame(tickers['result']['list'])
             df['turnover24h'] = df['turnover24h'].astype(float)
+            df['lastPrice'] = df['lastPrice'].astype(float)
+            df['price24hPcnt'] = df['price24hPcnt'].astype(float) * 100
+
             top_df = df.sort_values(
                 by='turnover24h',
-                ascending=False
+                ascending=False,
             ).head(limit)
-            return top_df['symbol'].tolist()
+
+            assets = []
+            for _, row in top_df.iterrows():
+                change = row['price24hPcnt']
+                assets.append({
+                    'symbol': row['symbol'],
+                    'price': row['lastPrice'],
+                    'change_pct': change,
+                    'volume_usdt': row['turnover24h'],
+                    'trend': '🟢 ALTA' if change >= 0 else '🔴 QUEDA',
+                })
+
+            return assets
+
         except Exception as error:
-            logger.error('Erro ao buscar top símbolos: %s', error)
+            logger.error('Erro ao buscar top ativos: %s', error)
             return []
-
-    def get_klines(
-        self,
-        symbol: str,
-        interval: str = '3',
-        limit: int = 100
-    ) -> pd.DataFrame:
-        """Busca o histórico de candles OHLCV.
-
-        Inverte a ordem da API para garantir que o índice [-1] seja o atual.
-        """
-        try:
-            response = self.session.get_kline(
-                category='linear',
-                symbol=symbol,
-                interval=interval,
-                limit=limit,
-            )
-            # Inverte a lista: Bybit manda [Novo -> Antigo]
-            data = response['result']['list'][::-1]
-            df = pd.DataFrame(
-                data,
-                columns=[
-                    'start_time', 'open', 'high', 'low',
-                    'close', 'volume', 'turnover'
-                ]
-            )
-            numeric_cols = ['open', 'high', 'low', 'close', 'volume']
-            df[numeric_cols] = df[numeric_cols].astype(float)
-            return df
-        except Exception as error:
-            logger.error('Erro ao buscar candles de %s: %s', symbol, error)
-            return pd.DataFrame()

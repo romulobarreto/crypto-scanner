@@ -1,7 +1,7 @@
 [project]
 name = "crypto-scanner"
 version = "0.1.0"
-description = "Scanner de criptomoedas com mais volume de operação e indicador SMC."
+description = "Scanner de criptomoedas com mais volume de operação."
 authors = [
     {name = "Romulo Barreto da Silva",email = "romubah@gmail.com"}
 ]
@@ -15,7 +15,6 @@ dependencies = [
     "pytest (>=9.0.2,<10.0.0)",
     "pip-audit (>=2.10.0,<3.0.0)",
     "pybit (>=5.14.0,<6.0.0)",
-    "python-telegram-bot (>=22.6,<23.0)",
     "python-dotenv (>=1.2.2,<2.0.0)",
     "pandas (>=3.0.1,<4.0.0)",
     "numpy (>=2.4.2,<3.0.0)",
